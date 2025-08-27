@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Clothify - Active Fake AI Chatbot</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #e6f0ff; margin: 0; padding: 0; height: 100vh; }
+  #topbar { background: #005fcc; color: white; text-align: center; padding: 15px 0; font-size: 24px; font-weight: bold; }
+  #topbar img { vertical-align: middle; width: 50px; height: 50px; border-radius: 8px; margin-right: 10px; object-fit: cover; }
+  #sidebar { position: fixed; top: 60px; left: 0; background: #005fcc; color: #fff; width: 200px; height: 100%; display: flex; flex-direction: column; align-items: center; padding: 20px 10px; }
+  #sidebar a { color: #fff; text-decoration: none; padding: 12px; width: 100%; text-align: center; border-radius: 6px; margin: 5px 0; display: block; transition: background 0.3s; }
+  #sidebar a:hover { background: #0078ff; }
+  #chat-container { position: fixed; bottom: 20px; right: 20px; width: 320px; background: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: flex; flex-direction: column; height: 450px; overflow: hidden; }
+  #chat-header { background: #0078ff; color: #fff; padding: 12px; text-align: center; font-size: 16px; }
+  #chat-messages { flex: 1; padding: 10px; overflow-y: auto; background: #f0f8ff; }
+  .message { margin: 6px 0; padding: 8px 12px; border-radius: 12px; max-width: 75%; line-height: 1.4; font-size: 14px; }
+  .bot { background: #dbe9ff; align-self: flex-start; }
+  .user { background: #0078ff; color: #fff; align-self: flex-end; }
+  #chat-input { display: flex; border-top: 1px solid #ddd; }
+  #chat-input input { flex: 1; padding: 10px; border: none; outline: none; font-size: 14px; }
+  #chat-input button { background: #0078ff; border: none; color: white; padding: 10px 14px; cursor: pointer; }
+  #chat-input button:hover { background: #005fcc; }
+  .options button { margin: 5px 5px 0 0; padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; background-color: #0078ff; color: white; }
+  .options button:hover { background-color: #005fcc; }
+  .typing { font-style: italic; color: #555; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <img src="https://images.unsplash.com/photo-1617187614840-0f9e2cf2d6fa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=50" alt="Fabric Design Logo">
+  Clothify
+</div>
+
+<div id="sidebar">
+  <a href="#">🏠 Home</a>
+  <a href="#">📋 Menu</a>
+  <a href="#">📊 Dashboard</a>
+  <a href="#">⚙ Settings</a>
+</div>
+
+<div id="chat-container">
+  <div id="chat-header">🛍 Clothify - Chatbot</div>
+  <div id="chat-messages"></div>
+  <div id="chat-input">
+    <input type="text" id="userInput" placeholder="Ask me about our clothes..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+const messages = document.getElementById("chat-messages");
+const input = document.getElementById("userInput");
+
+let context = "";
+
+// Map singular -> plural for AI recognition
+const categories = {
+  "shirt":"shirts", "shirts":"shirts",
+  "dress":"dresses", "dresses":"dresses",
+  "jacket":"jackets", "jackets":"jackets",
+  "accessory":"accessories", "accessories":"accessories"
+};
+
+const prices = {
+  "cotton":"$20–$40","polo":"$25–$45","casual":"$15–$35",
+  "party dress":"$50–$100","casual dress":"$30–$60",
+  "leather":"$100–$120","bomber":"$70–$100","denim":"$60–$90",
+  "belt":"$10–$25","hat":"$15–$30","scarf":"$8–$20"
+};
+
+function addMessage(text, sender, options = [], typing=false){
+  if(typing){
+    const typingMsg = document.createElement("div");
+    typingMsg.className = "message bot typing";
+    typingMsg.textContent = "AI is typing...";
+    messages.appendChild(typingMsg);
+    messages.scrollTop = messages.scrollHeight;
+    return typingMsg;
+  }
+
+  const msg = document.createElement("div");
+  msg.className = "message " + sender;
+  msg.innerHTML = text;
+
+  if(options.length > 0){
+    const optionDiv = document.createElement("div");
+    optionDiv.className = "options";
+    options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.textContent = opt;
+      btn.onclick = () => { addMessage(opt, "user"); activeFakeAI(opt); };
+      optionDiv.appendChild(btn);
+    });
+    msg.appendChild(optionDiv);
+  }
+
+  messages.appendChild(msg);
+  messages.scrollTop = messages.scrollHeight;
+  return msg;
+}
+
+function activeFakeAI(text){
+  text = text.toLowerCase().trim();
+
+  // Normalize category words
+  if(categories[text]) text = categories[text];
+
+  let reply = "Hmm... let me check that for you 🤔";
+  let options = [];
+
+  const typingMsg = addMessage("", "bot", [], true);
+
+  setTimeout(()=> {
+    messages.removeChild(typingMsg);
+
+    // Category
+    if(Object.values(categories).includes(text)){
+      context = text;
+      reply = `You selected ${text}. Types available:`;
+      if(text==="shirts") options = ["Cotton","Polo","Casual"];
+      if(text==="dresses") options = ["Party Dress","Casual Dress"];
+      if(text==="jackets") options = ["Leather","Bomber","Denim"];
+      if(text==="accessories") options = ["Belt","Hat","Scarf"];
+    }
+    // Subcategory / items
+    else if(Object.keys(prices).includes(text)){
+      reply = `${capitalize(text)} selected. Price: ${prices[text]}. Would you like to add it to your cart?`;
+      options = ["Yes","No"];
+    }
+    // Add to cart
+    else if(text==="yes"){
+      reply = "Awesome! ✅ Item added to your cart. Continue shopping or checkout?";
+      options = ["Shirts","Dresses","Jackets","Accessories","Checkout"];
+    }
+    else if(text==="no"){
+      reply = "No worries! What else would you like to browse?";
+      options = ["Shirts","Dresses","Jackets","Accessories"];
+    }
+    // FAQs
+    else if(text.includes("price") || text.includes("cost")){
+      reply = "Our items range from $15 for t-shirts up to $120 for premium jackets.";
+    }
+    else if(text.includes("size")){
+      reply = "Sizes available: S, M, L, XL. Some dresses go up to XXL.";
+    }
+    else if(text.includes("shipping")){
+      reply = "We ship worldwide 🌍. Local delivery: 3-5 days, International: 7-10 days.";
+    }
+    else if(text.includes("return")){
+      reply = "We offer a 14-day easy return policy. Would you like me to explain?";
+      options = ["Yes","No"];
+    }
+    else if(text.includes("thank")){
+      reply = "You're welcome! 😊 Do you want to continue browsing?";
+      options = ["Yes","No"];
+    }
+    else{
+      reply = "Sorry, I didn't understand that. Can you rephrase?";
+    }
+
+    addMessage(reply,"bot",options);
+
+  }, 700);
+}
+
+function capitalize(str){ return str.charAt(0).toUpperCase()+str.slice(1); }
+
+function sendMessage(){
+  const text = input.value.trim();
+  if(text==="") return;
+  addMessage(text,"user");
+  input.value="";
+  activeFakeAI(text);
+}
+
+window.onload = () => {
+  addMessage("Hi! I'm your Clothify assistant 👕👗. How can I help you today?", "bot",
+             ["Shirts","Dresses","Jackets","Accessories"]);
+};
+</script>
+
+</body>
+</html>
